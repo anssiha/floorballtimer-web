@@ -27,14 +27,15 @@ Kello on optimoitu sekä vaakasuuntaisille että pystysuuntaisille näytöille j
 | **Ajan suorasäätö (+ / −)** | Kellon molemmin puolin sijoitetut kookkaat `+` ja `−` -painikkeet minuuteille (`min`) ja sekunneille (`sek`). Tukee kerta-napautusta (1 yksikkö) sekä pitkää painallusta kiihtyvällä säädöllä ilman erillisiä ponnahdusikkunoita. |
 | **Pelikatkon huomiovalo** | Erän ollessa pysähdyksissä (`Tauko`) kellotauluun syttyy huomiota herättävä sykkivä oranssi valokehys ja **PELIKATKO**-tilaruutu. Erätauoilla merkkivalo ei häiritse. |
 | **Saumaton erän päättyminen** | Erän päättyessä ei tule ruutua peittäviä ikkunoita: pääpainike vaihtuu suoraan toimintoon *Aloita erätauko* tai *Seuraava erä*. Aikaa voi myös säätää suoraan taaksepäin (`−`), jos kello ehti käydä liian pitkälle. |
-| **Screen Wake Lock** | Pitää mobiililaitteen tai tietokoneen näytön aktiivisena kellon käydessä sekä pelikatkoilla (tauolla), jottei näyttö sammu kesken erän. Sisältää 15 minuutin suojakatkaisun akun säästämiseksi. |
+| **Screen Wake Lock** | Pitää mobiililaitteen tai tietokoneen näytön aktiivisena kellon käydessä. Pelikatkoilla (tauolla) näyttö pysyy päällä, kun asetus *Näyttö päällä pelikatkoilla* on käytössä (oletus). Sisältää 15 minuutin suojakatkaisun akun säästämiseksi. |
+| **Tulos (maalit)** | Valinnainen tulosrivi kellon yläpuolella: napautus `+1`, pieni `−1`-painike peruu virheen. Maalit tallentuvat erittäin, ja erittely avautuu napauttamalla erottajaa. Joukkueiden nimet muokataan napauttamalla nimeä. |
 | **Maalivahtien torjunnat** | Koti- ja vierasjoukkueen maalivahtien torjuntalaskurit suoraan päänäytöllä. Nopea `+1` / `-1` -kirjaus, tuki maalivahdin vaihdolle ja eräkohtainen torjuntayhteenveto pöytäkirjaa varten. |
 | **Torjuntayhteenveto** | Torjunnat eräkohtaisesti ja yhteensä maalivahdeittain ja joukkueittain. Avautuu napauttamalla torjuntakortin alareunan erä/yhteensä-tietoa tai ottelun päätyttyä *Torjunnat*-painikkeesta. |
 | **Erittäin kookas pääpainike** | Korkea ja leveä alareunan toimintopainike, johon osuu helposti myös vaihtoaitio-olosuhteissa. |
 | **Välilyöntituki** | Välilyöntiä painamalla kello käynnistyy ja pysähtyy nopeasti ilman hiirtä. |
 | **Värinäpalaute (Haptics)** | Värinäpalaute erän päättymisestä ja painalluksista tuetuilla mobiililaitteilla. |
 | **Tilan tallennus** | Pelitilanne ja asetukset tallentuvat automaattisesti selaimeen. Vahingossa suljettu tai päivitetty sivu palauttaa käynnissä olevan ajan. |
-| **PWA & Offline** | Voidaan asentaa laitteen kotivalikkoon ja toimii ilman verkkoyhteyttä. |
+| **PWA & Offline** | Voidaan asentaa laitteen kotivalikkoon ja toimii ilman verkkoyhteyttä. Kun uusi versio on saatavilla, näkyviin tulee **Päivitä**-banneri (ei kesken käynnissä olevan kellon aikana). |
 | **Kielituki** | Suomi (FI) ja englanti (EN). |
 
 ---
@@ -81,7 +82,8 @@ Paina oikeassa yläkulmassa olevaa rataskuvaketta (**⚙️ Asetukset**). Muutok
 > Kun ottelu on aloitettu, erien määrää, erän pituutta ja kellon suuntaa ei voi muuttaa ennen kuin ottelu nollataan. Erätauon ja jatkoerän asetuksia voi muuttaa kesken ottelun, paitsi silloin kun tauko tai jatkoerä on käynnissä.
 
 **Seuranta**
-- **Maalivahtien torjunnat:** Kytke torjuntalaskurikortit näkyviin tai pois päänäytöltä.
+- **Tulos:** Kytke tulosrivi näkyviin kellon yläpuolelle tai pois (oletuksena pois päältä).
+- **Maalivahtien torjunnat:** Kytke torjuntalaskurikortit näkyviin tai pois päänäytöltä (oletuksena päällä).
 
 **Laite**
 - **Kieli:** Suomi tai English.
@@ -91,13 +93,13 @@ Paina oikeassa yläkulmassa olevaa rataskuvaketta (**⚙️ Asetukset**). Muutok
 ### 5. Korjaukset ja uusi ottelu
 Pääpainikkeen vieressä on **Korjaa**-painike, josta avautuu valikko pelin aikaisia korjauksia varten:
 - **⏪ Edellinen erä:** Palauttaa kellon edellisen erän loppuun taukotilaan (näkyy 2. tai 3. erässä, tauolla ja jatkoerässä). Peruu vahingossa liian aikaisin aloitetun erän.
-- **Nollaa tämä erä:** Palauttaa kuluvan erän aloitusaikaan ja nollaa erän torjunnat. Pelatut erät säilyvät.
+- **Nollaa tämä erä:** Palauttaa kuluvan erän aloitusaikaan ja nollaa erän maalit ja torjunnat. Pelatut erät säilyvät.
 - **⏪ Peru ottelun päättyminen:** Näkyy, kun ottelu on päätetty. Palauttaa viimeisen erän loppuun.
 
 Koko ottelun nollaus:
 - Kun ottelu on päättynyt, pääpainikkeeksi vaihtuu **Uusi ottelu**.
 - Kesken ottelun koko ottelun voi nollata asetuksista (**Nollaa koko ottelu**).
-- Uusi ottelu nollaa kellon, maalivahdit ja torjunnat. Joukkueiden nimet säilyvät.
+- Uusi ottelu nollaa kellon, tuloksen, maalivahdit ja torjunnat. Joukkueiden nimet säilyvät.
 
 > Kaikki nollaustoiminnot kysyvät varmistuksen ennen toimenpidettä.
 
@@ -114,10 +116,17 @@ Kun torjuntalaskuri on käytössä:
 - **Joukkueen nimi:** Napauta joukkueen nimeä (tai maalivahtipainiketta) ja kirjoita nimi kohtaan *Joukkueen nimi*. Tyhjä nimi näytetään muodossa *Koti* / *Vieras*.
 - **Vaihda maalivahti:** Napauta joukkueen maalivahtipainiketta (esim. `🥅 #1 ▾`). Avautuvasta valikosta voit:
   - Valita joukkueen toisen aiemmin pelanneen maalivahdin.
-  - Lisätä uuden maalivahdin numeron tai nimen (esim. `#30`), jolloin torjunnat alkavat kertyä tälle maalivahdille.
+  - Lisätä uuden maalivahdin numeron tai nimen (esim. `#30`), jolloin torjunnat alkavat kertyä tälle maalivahdille. Tyhjä nimi saa automaattisesti seuraavan vapaan numeron (`#2`, `#3` ...).
   - Muokata maalivahdin nimeä tai numeroa (✏️).
   - Poistaa vahingossa lisätyn maalivahdin (🗑). Poisto kysyy varmistuksen, ja maalivahdin torjunnat poistuvat samalla. Joukkueelle jää aina vähintään yksi maalivahti.
 - **Eräkohtainen torjuntayhteenveto:** Korttien alareunassa näkyy kuluvan erän numero ja joukkueen kokonaistorjunnat. Napauttamalla tietoa avautuu taulukko torjunnoista erittäin ja yhteensä; maalivahtivalikossa näkyvät maalivahtikohtaiset kokonaismäärät.
+
+### 8. Tuloksen kirjaaminen
+Kun tulos on kytketty päälle asetuksista (**Seuranta → Tulos**), kellon yläpuolelle ilmestyy tulosrivi:
+- **Lisää maali (+1):** Napauta joukkueen lukemaa. Maali kirjautuu kuluvalle erälle (tai jatkoerälle).
+- **Peru maali (−1):** Napauta `−1`-painiketta. Se poistaa vain kuluvan erän maaleja, eikä erän maalimäärä voi mennä alle nollan.
+- **Joukkueen nimi:** Napauta nimeä ja kirjoita uusi nimi. Nimi on sama kuin torjuntakorteissa, joten sen voi muuttaa myös silloin, kun torjuntoja ei seurata.
+- **Maalit eräkohtaisesti:** Napauta lukemien välissä olevaa viivaa, niin avautuu taulukko maaleista erittäin ja yhteensä.
 
 ---
 
@@ -146,12 +155,17 @@ npm run dev
 # Tarkista koodin laatu (lint)
 npm run lint
 
+# Aja yksikkötestit
+npm test
+
 # Rakenna tuotantoversio
 npm run build
 
 # Esikatsele tuotantoversiota paikallisesti
 npm run preview
 ```
+
+GitHub Actions ajaa lintin, testit ja buildin jokaisella pushilla `main`-haaraan, ja julkaisee sivuston GitHub Pagesiin vain, jos ne kaikki onnistuvat.
 
 ---
 
@@ -166,9 +180,10 @@ npm run preview
 - **Seamless Period Flow:** No screen-blocking popups at period end; the primary button dynamically offers "Start Break" or "Next Period", while `-` buttons let you easily pull time back if the clock ran too far.
 - **Bench-Friendly Controls:** Extra-tall Start/Pause button (`clamp(126px, 18vh, 150px)`) and Spacebar shortcut.
 - **Screen Wake Lock:** Prevents screen dimming and sleeping while running and during play stoppages (with 15-minute inactivity safety).
+- **Score Tracking (optional):** Tap-to-score scoreboard above the clock with per-period goal summary and editable team names.
 - **Goalie Saves Tracker:** Track saves per period for home and away goalies directly on the main screen, with support for mid-game goalie changes and period summaries.
 - **Persistent State:** Saves ongoing match state automatically to `localStorage` (safely resumes even after page reload).
-- **PWA & Offline Ready:** Can be installed on Android, iOS, Windows, and macOS for full-screen offline use.
+- **PWA & Offline Ready:** Can be installed on Android, iOS, Windows, and macOS for full-screen offline use, with an update banner when a new version is available.
 - **Bilingual:** Fully localized in Finnish (FI) and English (EN).
 
 ---
