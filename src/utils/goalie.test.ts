@@ -7,6 +7,7 @@ import {
   getTeamLabel,
   getTeamTotalSaves,
   getSavesTable,
+  changeActiveGoalieSaves,
 } from './goalie';
 import { formatSaveCount } from '../i18n/translations';
 
@@ -110,5 +111,31 @@ describe('getSavesTable', () => {
     const saves = createDefaultGoalieSaves();
     const table = getSavesTable(saves.away, { periodCount: 2, playedPeriods: 1, overtimePlayed: false });
     expect(table.totals).toEqual({ periods: [0, null], overtime: null, total: 0 });
+  });
+});
+
+describe('changeActiveGoalieSaves', () => {
+  it('changes only the active goalie in the given period', () => {
+    const team = createDefaultGoalieSaves().home;
+    team.goalies.push({ id: 'home_2', nameOrNumber: '#30', savesPerPeriod: {} });
+
+    const next = changeActiveGoalieSaves(team, 'PERIOD', 2, 1);
+
+    expect(next.goalies[0].savesPerPeriod[2]).toBe(1);
+    expect(next.goalies[1].savesPerPeriod[2]).toBeUndefined();
+    expect(team.goalies[0].savesPerPeriod[2]).toBe(0);
+  });
+
+  it('counts overtime saves separately', () => {
+    const team = createDefaultGoalieSaves().home;
+    const next = changeActiveGoalieSaves(team, 'OVERTIME', 3, 1);
+    expect(next.goalies[0].savesOvertime).toBe(1);
+    expect(next.goalies[0].savesPerPeriod[3]).toBe(0);
+  });
+
+  it('never goes below zero', () => {
+    const team = createDefaultGoalieSaves().home;
+    expect(changeActiveGoalieSaves(team, 'PERIOD', 1, -1).goalies[0].savesPerPeriod[1]).toBe(0);
+    expect(changeActiveGoalieSaves(team, 'OVERTIME', 1, -1).goalies[0].savesOvertime).toBe(0);
   });
 });

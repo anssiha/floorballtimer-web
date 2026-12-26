@@ -1,4 +1,10 @@
-import type { GoalieStats, GoalieSavesState, TeamGoalieData, Language } from '../types/timer';
+import type {
+  GoalieStats,
+  GoalieSavesState,
+  TeamGoalieData,
+  Language,
+  StageType,
+} from '../types/timer';
 import { t } from '../i18n/translations';
 
 export function createDefaultGoalie(id: string, nameOrNumber: string): GoalieStats {
@@ -22,6 +28,32 @@ export function createDefaultGoalieSaves(): GoalieSavesState {
       activeGoalieId: 'away_1',
       goalies: [createDefaultGoalie('away_1', '#1')],
     },
+  };
+}
+
+/**
+ * Adds delta saves (+1 / -1) to the team's active goalie in the given stage: overtime saves in
+ * overtime, otherwise the period's saves. A stage never goes below zero.
+ */
+export function changeActiveGoalieSaves(
+  team: TeamGoalieData,
+  stage: StageType,
+  period: number,
+  delta: number
+): TeamGoalieData {
+  return {
+    ...team,
+    goalies: team.goalies.map((goalie) => {
+      if (goalie.id !== team.activeGoalieId) return goalie;
+      if (stage === 'OVERTIME') {
+        return { ...goalie, savesOvertime: Math.max(0, (goalie.savesOvertime || 0) + delta) };
+      }
+      const current = goalie.savesPerPeriod?.[period] || 0;
+      return {
+        ...goalie,
+        savesPerPeriod: { ...goalie.savesPerPeriod, [period]: Math.max(0, current + delta) },
+      };
+    }),
   };
 }
 

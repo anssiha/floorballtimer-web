@@ -1,7 +1,12 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import type { MatchConfig, MatchState, Language, GoalieStats } from '../types/timer';
 import { DEFAULT_CONFIG } from '../constants/presets';
-import { resetGoalieSaves, renameGoalieInTeam, removeGoalieFromTeam } from '../utils/goalie';
+import {
+  resetGoalieSaves,
+  renameGoalieInTeam,
+  removeGoalieFromTeam,
+  changeActiveGoalieSaves,
+} from '../utils/goalie';
 import { changeGoals, resetStageGoals } from '../utils/score';
 import {
   loadSavedTimerData,
@@ -22,6 +27,7 @@ import {
   statusAfterAdjust,
   reopenFinishedMatch,
   syncClockToConfig,
+  getDisplaySecond,
 } from '../utils/timerMath';
 
 // Tick interval: 10 Hz is plenty for a MM:SS display and keeps renders/battery use low
@@ -68,7 +74,7 @@ export function useTimer() {
       last.state.currentPeriod === state.currentPeriod &&
       last.state.goalieSaves === state.goalieSaves &&
       last.state.score === state.score;
-    if (onlyClockTicked && now - last.at < 1000) return;
+    if (onlyClockTicked && now - last.at < 500) return;
     saveTimerData(config, state, language);
     lastSaveRef.current = { at: now, config, state, language };
   }, [config, state, language]);
@@ -151,12 +157,26 @@ export function useTimer() {
       lastWallClockRef.current = Date.now();
     }
 
+    // The clock is checked at 10 Hz for accuracy, but state (and so the whole UI) is only
+    // updated when the second on screen changes or the stage ends. The last committed clock
+    // value and lastWallClockRef always belong together, so elapsed time since the last
+    // commit is carried over to the next one (and counted when pausing).
     const onTick = () => {
       const now = Date.now();
       if (lastWallClockRef.current === null) {
         lastWallClockRef.current = now;
       }
       const delta = Math.max(0, now - lastWallClockRef.current);
+
+      const committed = latestDataRef.current.state;
+      const next = advanceClock(config, committed, delta);
+      if (
+        !next.isEnded &&
+        getDisplaySecond(config, next.remainingMs) ===
+          getDisplaySecond(config, committed.remainingMs)
+      ) {
+        return;
+      }
       lastWallClockRef.current = now;
 
       setState((prev) => {
@@ -271,6 +291,8 @@ export function useTimer() {
     (deltaSeconds: number) => {
       triggerButtonHaptic();
       setIsAlertAcknowledged(true);
+      // The new value is a whole second; time elapsed since the last committed tick is dropped
+      if (lastWallClockRef.current !== null) lastWallClockRef.current = Date.now();
       setState((prev) => {
         const remainingMs = adjustClock(config, prev, deltaSeconds);
         return { ...prev, remainingMs, status: statusAfterAdjust(prev, remainingMs) };
@@ -361,15 +383,16 @@ export function useTimer() {
   }, [config]);
 
   // Update configuration. The clock is moved in the same update, so no render (or tick)
-  // ever sees the new clock layout with the old time.
-  const updateConfig = useCallback(
-    (newConfig: Partial<MatchConfig>) => {
-      const next = { ...config, ...newConfig };
-      setConfigState(next);
-      setState((s) => syncClockToConfig(config, next, s));
-    },
-    [config]
-  );
+  // ever sees the new clock layout with the old time. The latest config is read from a ref,
+  // so two updates in the same render (before it re-renders) both apply.
+  const configRef = useRef(config);
+  const updateConfig = useCallback((newConfig: Partial<MatchConfig>) => {
+    const prevConfig = configRef.current;
+    const next = { ...prevConfig, ...newConfig };
+    configRef.current = next;
+    setConfigState(next);
+    setState((s) => syncClockToConfig(prevConfig, next, s));
+  }, []);
 
   const setLanguage = useCallback((lang: Language) => {
     triggerButtonHaptic();
@@ -391,91 +414,31 @@ export function useTimer() {
   const addGoal = useCallback((team: 'home' | 'away') => changeScore(team, 1), [changeScore]);
   const removeGoal = useCallback((team: 'home' | 'away') => changeScore(team, -1), [changeScore]);
 
-  // Goalie save actions
-  const addGoalieSave = useCallback((team: 'home' | 'away') => {
+  // Goalie save actions: +1 / -1 save for the active goalie in the current period (or overtime)
+  const changeSaves = useCallback((team: 'home' | 'away', delta: number) => {
     triggerButtonHaptic();
     setState((prev) => {
       if (!prev.goalieSaves) return prev;
-      const currentTeamData = prev.goalieSaves[team];
-      const activeId = currentTeamData.activeGoalieId;
-      const period = prev.currentPeriod;
-      const isOvertime = prev.stage === 'OVERTIME';
-
-      const updatedGoalies = currentTeamData.goalies.map((goalie) => {
-        if (goalie.id !== activeId) return goalie;
-
-        if (isOvertime) {
-          return {
-            ...goalie,
-            savesOvertime: (goalie.savesOvertime || 0) + 1,
-          };
-        }
-
-        const currentPeriodSaves = goalie.savesPerPeriod?.[period] || 0;
-        return {
-          ...goalie,
-          savesPerPeriod: {
-            ...goalie.savesPerPeriod,
-            [period]: currentPeriodSaves + 1,
-          },
-        };
-      });
-
       return {
         ...prev,
         goalieSaves: {
           ...prev.goalieSaves,
-          [team]: {
-            ...currentTeamData,
-            goalies: updatedGoalies,
-          },
+          [team]: changeActiveGoalieSaves(
+            prev.goalieSaves[team],
+            prev.stage,
+            prev.currentPeriod,
+            delta
+          ),
         },
       };
     });
   }, []);
 
-  const removeGoalieSave = useCallback((team: 'home' | 'away') => {
-    triggerButtonHaptic();
-    setState((prev) => {
-      if (!prev.goalieSaves) return prev;
-      const currentTeamData = prev.goalieSaves[team];
-      const activeId = currentTeamData.activeGoalieId;
-      const period = prev.currentPeriod;
-      const isOvertime = prev.stage === 'OVERTIME';
-
-      const updatedGoalies = currentTeamData.goalies.map((goalie) => {
-        if (goalie.id !== activeId) return goalie;
-
-        if (isOvertime) {
-          const currentOt = goalie.savesOvertime || 0;
-          return {
-            ...goalie,
-            savesOvertime: Math.max(0, currentOt - 1),
-          };
-        }
-
-        const currentPeriodSaves = goalie.savesPerPeriod?.[period] || 0;
-        return {
-          ...goalie,
-          savesPerPeriod: {
-            ...goalie.savesPerPeriod,
-            [period]: Math.max(0, currentPeriodSaves - 1),
-          },
-        };
-      });
-
-      return {
-        ...prev,
-        goalieSaves: {
-          ...prev.goalieSaves,
-          [team]: {
-            ...currentTeamData,
-            goalies: updatedGoalies,
-          },
-        },
-      };
-    });
-  }, []);
+  const addGoalieSave = useCallback((team: 'home' | 'away') => changeSaves(team, 1), [changeSaves]);
+  const removeGoalieSave = useCallback(
+    (team: 'home' | 'away') => changeSaves(team, -1),
+    [changeSaves]
+  );
 
   const switchGoalie = useCallback((team: 'home' | 'away', goalieId: string) => {
     triggerButtonHaptic();

@@ -71,6 +71,16 @@ export function advanceClock(
 }
 
 /**
+ * The whole second shown on screen for a clock value. Must match the rounding used by
+ * formatMMSS: a down-counting clock shows 00:01 until it reaches zero.
+ */
+export function getDisplaySecond(config: MatchConfig, remainingMs: number): number {
+  return config.countDirection === 'DOWN'
+    ? Math.ceil(remainingMs / 1000)
+    : Math.floor(remainingMs / 1000);
+}
+
+/**
  * Moves the clock by whole seconds (stepper buttons), starting from the second currently
  * shown on screen and staying within the current stage.
  */
@@ -79,11 +89,7 @@ export function adjustClock(
   state: Pick<MatchState, 'stage' | 'currentPeriod' | 'remainingMs'>,
   deltaSeconds: number
 ): number {
-  // Snap to the displayed second; must match the rounding used by formatMMSS
-  const currentSec =
-    config.countDirection === 'DOWN'
-      ? Math.ceil(state.remainingMs / 1000)
-      : Math.floor(state.remainingMs / 1000);
+  const currentSec = getDisplaySecond(config, state.remainingMs);
 
   const clock = getStageClock(config, state.stage, state.currentPeriod);
   const minSec = Math.min(clock.startMs, clock.endMs) / 1000;

@@ -13,6 +13,7 @@ import {
   statusAfterAdjust,
   reopenFinishedMatch,
   syncClockToConfig,
+  getDisplaySecond,
 } from './timerMath';
 
 const MIN = 60 * 1000;
@@ -243,5 +244,14 @@ describe('restartClockEachPeriod', () => {
   it('leaves breaks alone', () => {
     const brk = makeState({ status: 'RUNNING', stage: 'BREAK', remainingMs: 7 * MIN });
     expect(syncClockToConfig(up, restart, brk)).toBe(brk);
+  });
+});
+
+describe('getDisplaySecond', () => {
+  it('rounds up when counting down and down when counting up', () => {
+    expect(getDisplaySecond(down, 59_001)).toBe(60);
+    expect(getDisplaySecond(down, 59_000)).toBe(59);
+    expect(getDisplaySecond(up, 59_999)).toBe(59);
+    expect(getDisplaySecond(up, 60_000)).toBe(60);
   });
 });
