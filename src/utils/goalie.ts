@@ -11,9 +11,26 @@ export function createDefaultGoalie(id: string, nameOrNumber: string): GoalieSta
   return {
     id,
     nameOrNumber,
-    savesPerPeriod: { 1: 0, 2: 0, 3: 0 },
+    savesPerPeriod: {},
     savesOvertime: 0,
   };
+}
+
+/**
+ * Default name for a goalie added without one: the lowest "#N" not already in use.
+ */
+export function getNextDefaultGoalieName(goalies: GoalieStats[]): string {
+  const used = new Set(goalies.map((g) => g.nameOrNumber));
+  let n = 1;
+  while (used.has(`#${n}`)) n++;
+  return `#${n}`;
+}
+
+/**
+ * Unique goalie id. Time alone can repeat within one millisecond, so a random part is added.
+ */
+export function createGoalieId(team: 'home' | 'away'): string {
+  return `${team}_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
 }
 
 export function createDefaultGoalieSaves(): GoalieSavesState {

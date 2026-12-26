@@ -8,6 +8,8 @@ import {
   getTeamTotalSaves,
   getSavesTable,
   changeActiveGoalieSaves,
+  getNextDefaultGoalieName,
+  createGoalieId,
 } from './goalie';
 import { formatSaveCount } from '../i18n/translations';
 
@@ -123,19 +125,38 @@ describe('changeActiveGoalieSaves', () => {
 
     expect(next.goalies[0].savesPerPeriod[2]).toBe(1);
     expect(next.goalies[1].savesPerPeriod[2]).toBeUndefined();
-    expect(team.goalies[0].savesPerPeriod[2]).toBe(0);
+    expect(team.goalies[0].savesPerPeriod[2]).toBeUndefined();
   });
 
   it('counts overtime saves separately', () => {
     const team = createDefaultGoalieSaves().home;
     const next = changeActiveGoalieSaves(team, 'OVERTIME', 3, 1);
     expect(next.goalies[0].savesOvertime).toBe(1);
-    expect(next.goalies[0].savesPerPeriod[3]).toBe(0);
+    expect(next.goalies[0].savesPerPeriod[3]).toBeUndefined();
   });
 
   it('never goes below zero', () => {
     const team = createDefaultGoalieSaves().home;
     expect(changeActiveGoalieSaves(team, 'PERIOD', 1, -1).goalies[0].savesPerPeriod[1]).toBe(0);
     expect(changeActiveGoalieSaves(team, 'OVERTIME', 1, -1).goalies[0].savesOvertime).toBe(0);
+  });
+});
+
+describe('getNextDefaultGoalieName', () => {
+  it('picks the lowest unused #N', () => {
+    const team = createDefaultGoalieSaves().home;
+    expect(getNextDefaultGoalieName(team.goalies)).toBe('#2');
+    team.goalies.push({ id: 'x', nameOrNumber: '#3', savesPerPeriod: {} });
+    expect(getNextDefaultGoalieName(team.goalies)).toBe('#2');
+    team.goalies.shift();
+    expect(getNextDefaultGoalieName(team.goalies)).toBe('#1');
+  });
+});
+
+describe('createGoalieId', () => {
+  it('is unique even within the same millisecond', () => {
+    const ids = new Set(Array.from({ length: 200 }, () => createGoalieId('home')));
+    expect(ids.size).toBe(200);
+    expect([...ids][0].startsWith('home_')).toBe(true);
   });
 });

@@ -6,6 +6,9 @@ import {
   renameGoalieInTeam,
   removeGoalieFromTeam,
   changeActiveGoalieSaves,
+  createDefaultGoalie,
+  createGoalieId,
+  getNextDefaultGoalieName,
 } from '../utils/goalie';
 import { changeGoals, resetStageGoals } from '../utils/score';
 import {
@@ -459,24 +462,23 @@ export function useTimer() {
 
   const addGoalie = useCallback((team: 'home' | 'away', nameOrNumber: string) => {
     triggerButtonHaptic();
-    const newId = `${team}_${Date.now()}`;
-    const newGoalie: GoalieStats = {
-      id: newId,
-      nameOrNumber: nameOrNumber.trim() || `#${newId.slice(-2)}`,
-      savesPerPeriod: { 1: 0, 2: 0, 3: 0 },
-      savesOvertime: 0,
-    };
+    const newId = createGoalieId(team);
 
     setState((prev) => {
       if (!prev.goalieSaves) return prev;
+      const teamData = prev.goalieSaves[team];
+      const newGoalie = createDefaultGoalie(
+        newId,
+        nameOrNumber.trim() || getNextDefaultGoalieName(teamData.goalies)
+      );
       return {
         ...prev,
         goalieSaves: {
           ...prev.goalieSaves,
           [team]: {
-            ...prev.goalieSaves[team],
+            ...teamData,
             activeGoalieId: newId,
-            goalies: [...prev.goalieSaves[team].goalies, newGoalie],
+            goalies: [...teamData.goalies, newGoalie],
           },
         },
       };
