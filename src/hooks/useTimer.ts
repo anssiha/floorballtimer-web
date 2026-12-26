@@ -140,10 +140,11 @@ export function useTimer() {
     }
 
     return () => {
+      // No release here: that would drop the lock on every status change just before the
+      // next run requests it again. The else branch above releases when it is not needed.
       if (safetyTimer) {
         clearTimeout(safetyTimer);
       }
-      releaseWakeLock();
     };
   }, [state.status, config.keepAwakeOnPause]);
 
@@ -277,7 +278,6 @@ export function useTimer() {
     });
   }, [config]);
 
-  // Reset entire match
   // Reset entire match: clock back to the start of period 1, goalies, saves and score reset.
   // Team names are kept for the next match.
   const resetMatch = useCallback(() => {
